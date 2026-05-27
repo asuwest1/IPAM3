@@ -1,0 +1,48 @@
+@model IpAssignViewModel
+@{
+    ViewData["Title"] = "Assign IP Address";
+}
+
+<h2>Manual IP Assignment</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Assign" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="VlanId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label">IP Address</label>
+                <input asp-for="Address" class="form-control" placeholder="e.g. 10.0.1.50" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DeviceName" class="form-label">Device / Server Name</label>
+                <input asp-for="DeviceName" class="form-control" placeholder="e.g. web-server-01" />
+                <span asp-validation-for="DeviceName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label">Notes</label>
+                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="alert alert-info small">
+                <i class="bi bi-info-circle"></i>
+                Manually assigned IPs will not be overwritten by RVTools imports.
+            </div>
+
+            <button type="submit" class="btn btn-primary">Assign IP</button>
+            @if (Model.VlanId.HasValue)
+            {
+                <a asp-controller="Vlans" asp-action="Details" asp-route-id="@Model.VlanId" class="btn btn-secondary">Cancel</a>
+            }
+            else
+            {
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            }
+        </form>
+    </div>
+</div>

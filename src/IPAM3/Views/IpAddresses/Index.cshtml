@@ -1,0 +1,98 @@
+@model List<IpAddress>
+@{
+    ViewData["Title"] = "IP Addresses";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Assigned IP Addresses</h2>
+    <a asp-action="Assign" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Manual Assign
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small mb-0">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="Assigned" selected="@(ViewBag.Status == "Assigned")">Assigned (RVTools)</option>
+                    <option value="ManuallyAssigned" selected="@(ViewBag.Status == "ManuallyAssigned")">Manual</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Search</label>
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
+                       placeholder="IP or device name" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-striped table-hover table-sm">
+    <thead class="table-dark">
+        <tr>
+            <th>IP Address</th>
+            <th>VLAN</th>
+            <th>Status</th>
+            <th>Device Name</th>
+            <th>Notes</th>
+            <th>Last Seen</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var ip in Model)
+        {
+            var statusBadge = ip.Status switch
+            {
+                IpStatus.Assigned => "bg-warning text-dark",
+                IpStatus.ManuallyAssigned => "bg-info",
+                _ => "bg-secondary"
+            };
+            <tr>
+                <td><code>@ip.Address</code></td>
+                <td>
+                    <a asp-controller="Vlans" asp-action="Details" asp-route-id="@ip.VlanId">
+                        @ip.Vlan.Name
+                    </a>
+                </td>
+                <td><span class="badge @statusBadge">@ip.Status</span></td>
+                <td>@(ip.DeviceName ?? "-")</td>
+                <td>@(ip.Notes ?? "-")</td>
+                <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
+                <td>
+                    <form asp-action="Release" asp-route-id="@ip.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Release this IP assignment?')">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Release</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="7" class="text-center text-muted py-4">No assigned IP addresses found.</td></tr>
+        }
+    </tbody>
+</table>
+
+@if ((int)ViewBag.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination pagination-sm justify-content-center">
+            @for (int i = 1; i <= (int)ViewBag.TotalPages; i++)
+            {
+                <li class="page-item @(i == (int)ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@i"
+                       asp-route-status="@ViewBag.Status" asp-route-search="@ViewBag.Search">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

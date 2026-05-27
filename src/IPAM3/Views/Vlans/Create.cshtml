@@ -1,0 +1,40 @@
+@model VlanCreateViewModel
+@{
+    ViewData["Title"] = "Add VLAN";
+}
+
+<h2>Add VLAN</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">VLAN Name</label>
+                <input asp-for="Name" class="form-control" placeholder="e.g. VLAN 100 - Production" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Cidr" class="form-label">CIDR</label>
+                <input asp-for="Cidr" class="form-control" placeholder="e.g. 10.0.1.0/24" />
+                <span asp-validation-for="Cidr" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tags" class="form-label">Tags (comma separated)</label>
+                <input asp-for="Tags" class="form-control" placeholder="e.g. production, datacenter-1, vmware" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create VLAN</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>

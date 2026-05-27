@@ -1,0 +1,165 @@
+@model VlanDetailViewModel
+@{
+    ViewData["Title"] = Model.Vlan.Name;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>@Model.Vlan.Name</h2>
+        <p class="text-muted mb-0">
+            <code>@Model.Vlan.Cidr</code>
+            @if (!string.IsNullOrEmpty(Model.Vlan.Description))
+            {
+                <span> &mdash; @Model.Vlan.Description</span>
+            }
+        </p>
+        <div class="mt-1">
+            @foreach (var tag in Model.Vlan.VlanTags)
+            {
+                <span class="badge bg-secondary">@tag.Tag</span>
+            }
+        </div>
+    </div>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Vlan.Id" class="btn btn-outline-primary btn-sm">Edit</a>
+        <a asp-controller="IpAddresses" asp-action="Assign" asp-route-vlanId="@Model.Vlan.Id"
+           class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Assign IP
+        </a>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Total</h6>
+                <h4>@Model.Vlan.TotalAddresses.ToString("N0")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Available</h6>
+                <h4 class="text-success">@Model.Vlan.AvailableCount.ToString("N0")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Assigned (RVTools)</h6>
+                <h4 class="text-warning">@Model.Vlan.IpAddresses.Count(ip => ip.Status == IpStatus.Assigned)</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Manual</h6>
+                <h4 class="text-danger">@Model.Vlan.IpAddresses.Count(ip => ip.Status == IpStatus.ManuallyAssigned)</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small mb-0">Status</label>
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="Available" selected="@(Model.StatusFilter == "Available")">Available</option>
+                    <option value="Assigned" selected="@(Model.StatusFilter == "Assigned")">Assigned</option>
+                    <option value="ManuallyAssigned" selected="@(Model.StatusFilter == "ManuallyAssigned")">Manual</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Search</label>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm"
+                       placeholder="IP or device name" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+                <a asp-action="Details" asp-route-id="@Model.Vlan.Id" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>IP Address</th>
+                    <th>Status</th>
+                    <th>Device Name</th>
+                    <th>Notes</th>
+                    <th>Last Seen</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ip in Model.IpAddresses)
+                {
+                    var rowClass = ip.Status switch
+                    {
+                        IpStatus.Available => "",
+                        IpStatus.ManuallyAssigned => "table-info",
+                        IpStatus.Assigned => "table-warning",
+                        _ => ""
+                    };
+                    var statusBadge = ip.Status switch
+                    {
+                        IpStatus.Available => "bg-success",
+                        IpStatus.Assigned => "bg-warning text-dark",
+                        IpStatus.ManuallyAssigned => "bg-info",
+                        _ => "bg-secondary"
+                    };
+                    <tr class="@rowClass">
+                        <td><code>@ip.Address</code></td>
+                        <td><span class="badge @statusBadge">@ip.Status</span></td>
+                        <td>@(ip.DeviceName ?? "-")</td>
+                        <td>@(ip.Notes ?? "-")</td>
+                        <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
+                        <td>
+                            @if (ip.Status == IpStatus.Available)
+                            {
+                                <a asp-controller="IpAddresses" asp-action="Assign"
+                                   asp-route-address="@ip.Address" asp-route-vlanId="@Model.Vlan.Id"
+                                   class="btn btn-sm btn-outline-primary">Assign</a>
+                            }
+                            else if (ip.Id.HasValue)
+                            {
+                                <form asp-controller="IpAddresses" asp-action="Release"
+                                      asp-route-id="@ip.Id" asp-route-vlanId="@Model.Vlan.Id"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Release this IP assignment?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Release</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" asp-action="Details" asp-route-id="@Model.Vlan.Id"
+                               asp-route-page="@i" asp-route-status="@Model.StatusFilter"
+                               asp-route-search="@Model.SearchTerm">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
