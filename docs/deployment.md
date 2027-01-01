@@ -111,7 +111,6 @@ These IIS steps follow the included `web.config`, but were not tested while writ
 | Exits at start with a connection or login error | Wrong connection string or permissions | Check server, login and database rights |
 | Pages have no styling | Browser cannot reach `cdn.jsdelivr.net` | Allow the host, or serve the files locally |
 | "Failed to determine the https port for redirect" in the log | No HTTPS address is configured | Harmless on HTTP; add HTTPS for real use |
-| Process runs out of memory or is killed | Someone opened a VLAN with a prefix above 32, or a huge block | Restart; delete it from the **VLANs list** without opening it |
-| Import, assignment or a VLAN page fails for everyone | A VLAN was edited to an invalid CIDR, such as `999.0.0.0/24` | Correct it from **Edit** in the VLAN list |
+| "VLAN cannot be displayed", and the Edit page opens | The VLAN was saved by an earlier version with an unusable CIDR | Correct the CIDR and save |
 | Import fails on one file | `.xls`, damaged or password-protected file, or an IPv6 address in the `IPv4 Address` column | Save as `.xlsx`; remove the IPv6 address |
 | A failure shows a blank page | The app's error page does not exist | Check the application log |

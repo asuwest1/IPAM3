@@ -34,13 +34,13 @@ Choose **VLANs**, then **Add VLAN**.
 | Field | Rules |
 |---|---|
 | VLAN Name | Required, up to 100 characters |
-| CIDR | Required, such as `10.0.1.0/24`; the exact text must not already be in use |
+| CIDR | Required, such as `10.0.1.0/24`; prefix from `/12` to `/32`; the exact text must not already be in use |
 | Description | Optional, up to 500 characters |
 | Tags | Optional, separated by commas, up to 100 characters each |
 
 Check these yourself, because the app does not:
 
-- **Keep the prefix between `/16` and `/32`.** A prefix above 32, such as `/33`, is accepted and can crash the app. Very large blocks are slow or fail to open.
+- **Prefer blocks of `/16` or smaller.** Larger ones are allowed, but their pages are slow to load.
 - **Enter the network address** (`10.0.1.0/24`, not `10.0.1.5/24`).
 - **Avoid overlapping blocks.** An address that fits two VLANs goes to whichever one the database returns first.
 - **Do not repeat a tag.** `web, web` causes an error, although the VLAN itself is still created.

@@ -1,14 +1,12 @@
 # Known issues
 
-Found by reading the code and running the app (.NET 6, SQL Server 2019) while preparing this documentation. Nothing here has been fixed. **Seen** means the behavior was reproduced; **Code** means it was identified by reading only.
+Found by reading the code and running the app (.NET 6, SQL Server 2019) while preparing this documentation. **Seen** means the behavior was reproduced; **Code** means it was identified by reading only.
 
 ## High impact
 
 | Issue | Basis | Workaround or fix |
 |---|---|---|
 | **No authentication or authorization.** Anyone who can reach the app can change or delete data. | Code | Restrict network access or use an authenticating proxy |
-| **A prefix above 32 can crash the app.** `10.9.0.0/33` is accepted. Opening it tries to list about 2 billion addresses; the process used 15 GB and was killed. The mask shift in `IpUtility.GetSubnetMaskBytes` wraps, giving the block `0.0.0.0/1`, so the VLAN can also capture unrelated addresses. | Seen | Delete it from the VLAN list without opening it. Fix: limit the prefix to 0–32 |
-| **Editing a VLAN to an invalid CIDR breaks other features.** Create rejects `999.0.0.0/24`, but Edit saves it. That VLAN's page then fails, as do assigning a new address and importing. | Seen | Correct the CIDR from Edit. Fix: validate on Edit too |
 | **The SQL script stops the app from starting.** | Seen | [Recovery steps](deployment.md#recovering-a-script-created-database) |
 
 ## Import
@@ -26,7 +24,7 @@ Found by reading the code and running the app (.NET 6, SQL Server 2019) while pr
 
 | Issue | Basis | Workaround or fix |
 |---|---|---|
-| Large blocks are built in memory and every page link is drawn. A `/12` page is 3.6 MB; `/0` fails. | Seen | Use smaller blocks |
+| Large blocks are built in memory and every page link is drawn. A `/12`, the largest allowed, gives a 3.6 MB page. | Seen | Use smaller blocks |
 | Overlapping blocks and host addresses (`10.0.1.5/24`) are accepted | Seen | Check before adding |
 | Changing a CIDR leaves old assignments attached and counted, but hidden on the VLAN page | Seen | Release them from IP Addresses |
 | A repeated tag causes an error after the VLAN has been saved without its tags | Seen | Add the tags again with Edit |

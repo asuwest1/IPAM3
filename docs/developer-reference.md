@@ -93,6 +93,8 @@ erDiagram
 
 **Available addresses are not stored.** An address with no row is available, and releasing one deletes its row. `Vlans/Details` generates every address in the block and overlays the stored rows. Totals on `Vlan` are computed properties that need `IpAddresses` loaded.
 
+VLAN CIDRs are checked by `IpUtility.GetVlanCidrError` on create, edit and view. It allows prefixes from `/12` (`MinVlanPrefix`) to `/32`, because the details page lists every address.
+
 Addresses are strings with no normalization, so uniqueness and sorting are textual.
 
 ## Import logic
