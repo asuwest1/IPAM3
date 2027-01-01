@@ -11,7 +11,10 @@ public class AccessControlOptions
     public GroupOptions Groups { get; set; } = new();
     public SuperAdminOptions SuperAdmin { get; set; } = new();
 
-    /// <summary>Active Directory groups, as DOMAIN\Group or a SID. A blank group grants nothing.</summary>
+    /// <summary>
+    /// Active Directory groups, as DOMAIN\Group or a SID. A blank group grants nothing.
+    /// Used until groups are saved from the Access screen; see <see cref="AccessGroupStore"/>.
+    /// </summary>
     public class GroupOptions
     {
         public string Admin { get; set; } = string.Empty;
@@ -35,6 +38,8 @@ public class AccessControlOptionsValidator : IValidateOptions<AccessControlOptio
 {
     private static readonly Regex GroupFormat = new(@"^([^\\]+\\[^\\]+|S-1-[0-9-]+)$", RegexOptions.IgnoreCase);
 
+    public static bool IsGroupFormat(string group) => GroupFormat.IsMatch(group);
+
     public ValidateOptionsResult Validate(string? name, AccessControlOptions options)
     {
         var errors = new List<string>();
@@ -47,7 +52,7 @@ public class AccessControlOptionsValidator : IValidateOptions<AccessControlOptio
         })
         {
             // An unqualified name could resolve to a local group on the server.
-            if (!string.IsNullOrWhiteSpace(group) && !GroupFormat.IsMatch(group))
+            if (!string.IsNullOrWhiteSpace(group) && !IsGroupFormat(group))
                 errors.Add($"AccessControl:Groups:{role} must be written as DOMAIN\\Group or as a SID.");
         }
 

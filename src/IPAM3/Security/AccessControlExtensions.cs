@@ -28,6 +28,7 @@ public static class AccessControlExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<AccessControlOptions>, AccessControlOptionsValidator>();
         services.AddSingleton<SuperAdminAuthenticator>();
+        services.AddSingleton<AccessGroupStore>();
         services.AddTransient<IClaimsTransformation, GroupRoleTransformation>();
 
         if (OperatingSystem.IsWindows())
@@ -75,19 +76,8 @@ public static class AccessControlExtensions
 
     public static void UseAccessControl(this WebApplication app)
     {
-        var options = app.Services.GetRequiredService<IOptions<AccessControlOptions>>().Value;
-        foreach (var (role, group) in new[]
-        {
-            (Roles.Admin, options.Groups.Admin),
-            (Roles.Editor, options.Groups.Editor),
-            (Roles.Viewer, options.Groups.Viewer)
-        })
-        {
-            if (string.IsNullOrWhiteSpace(group))
-                app.Logger.LogWarning("AccessControl:Groups:{Role} is not set, so no domain user gets that role.", role);
-        }
-        if (!options.SuperAdmin.IsEnabled)
-            app.Logger.LogWarning("The super admin account is disabled because it has no password hash.");
+        // Reading the settings here stops the app if they are not valid.
+        _ = app.Services.GetRequiredService<IOptions<AccessControlOptions>>().Value;
 
         app.UseStatusCodePages(context => WriteDeniedPage(context.HttpContext));
         app.UseAuthentication();
@@ -103,6 +93,24 @@ public static class AccessControlExtensions
         });
 
         app.UseAuthorization();
+    }
+
+    /// <summary>Logs which ways of signing in are not set up. Needs the database to be ready.</summary>
+    public static async Task WarnAboutMissingAccessAsync(this WebApplication app)
+    {
+        var groups = await app.Services.GetRequiredService<AccessGroupStore>().GetAsync();
+        foreach (var (role, group) in new[]
+        {
+            (Roles.Admin, groups.Admin),
+            (Roles.Editor, groups.Editor),
+            (Roles.Viewer, groups.Viewer)
+        })
+        {
+            if (string.IsNullOrWhiteSpace(group))
+                app.Logger.LogWarning("No {Role} group is set, so no domain user gets that role.", role);
+        }
+        if (!app.Services.GetRequiredService<SuperAdminAuthenticator>().IsEnabled)
+            app.Logger.LogWarning("The super admin account is disabled because it has no password hash.");
     }
 
     private static Task WriteDeniedPage(HttpContext context)

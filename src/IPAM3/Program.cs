@@ -40,6 +40,8 @@ using (var scope = app.Services.CreateScope())
         db.Database.Migrate();
 }
 
+await app.WarnAboutMissingAccessAsync();
+
 app.Run();
 return 0;
 

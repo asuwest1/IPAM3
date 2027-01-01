@@ -1,0 +1,61 @@
+@model AccessViewModel
+@inject AccessGroupStore Store
+@{
+    ViewData["Title"] = "Access";
+    var canManage = await Auth.CanAsync(User, Policies.ManageAccess);
+    var current = await Store.GetAsync();
+}
+
+<h2>Access</h2>
+<p class="text-muted">
+    Members of these Active Directory security groups can use IPAM.
+    @if (current.UpdatedAt != null)
+    {
+        <span>Last changed @current.UpdatedAt.Value.ToString("MM/dd/yyyy HH:mm") UTC by @(current.UpdatedBy ?? "unknown").</span>
+    }
+    else
+    {
+        <span>These come from the server's settings file.</span>
+    }
+</p>
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Index" method="post">
+            <fieldset disabled="@(!canManage)">
+                <div class="mb-3">
+                    <label asp-for="Admin" class="form-label"></label>
+                    <input asp-for="Admin" class="form-control" placeholder="DOMAIN\Group" />
+                    <div class="form-text">Can do everything, including changing these groups.</div>
+                    <span asp-validation-for="Admin" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Editor" class="form-label"></label>
+                    <input asp-for="Editor" class="form-control" placeholder="DOMAIN\Group" />
+                    <div class="form-text">Can view everything, add VLANs, and add and edit IP assignments.</div>
+                    <span asp-validation-for="Editor" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Viewer" class="form-label"></label>
+                    <input asp-for="Viewer" class="form-control" placeholder="DOMAIN\Group" />
+                    <div class="form-text">Can view everything.</div>
+                    <span asp-validation-for="Viewer" class="text-danger"></span>
+                </div>
+            </fieldset>
+
+            @if (canManage)
+            {
+                <div class="alert alert-info small">
+                    Changes apply immediately. Leave a group blank to give nobody that access.
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            }
+            else
+            {
+                <p class="text-muted">Only an administrator can change these groups.</p>
+            }
+        </form>
+    </div>
+</div>

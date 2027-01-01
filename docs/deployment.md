@@ -28,16 +28,16 @@ Keep passwords out of `appsettings.json`. The default connection string also set
 
 ## Access control
 
-| | Who | View | Add | Edit IP assignments | Edit VLANs | Delete and release | Import |
-|---|---|---|---|---|---|---|---|
-| **Super admin** | One local account, not in the domain | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Admin** | AD security group | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Editor** | AD security group | Yes | Yes | Yes | | | |
-| **Viewer** | AD security group | Yes | | | | | |
+| | Who | View | Add | Edit IP assignments | Edit VLANs | Delete and release | Import | Change access groups |
+|---|---|---|---|---|---|---|---|---|
+| **Super admin** | One local account, not in the domain | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Admin** | AD security group | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Editor** | AD security group | Yes | Yes | Yes | | | | |
+| **Viewer** | AD security group | Yes | | | | | | |
 
 *Add* means creating VLANs and assigning free addresses. Someone in several groups gets the permissions of all of them. Everyone else is refused.
 
-No screen in the app changes the groups: which groups give access is set on the server, and who is in them is managed in Active Directory.
+Which group gives which access is set on the **Access** screen. Who is in each group is managed in Active Directory.
 
 ### 1. Create the groups
 
@@ -71,7 +71,9 @@ Create `appsettings.Production.json` beside `IPAM3.dll`, and keep it when you up
 }
 ```
 
-Use the domain's short (NetBIOS) name, or give a group's SID instead. Anyone who can write to this file controls access, so limit it to server administrators and give the application pool identity read access only. Restart the app after changing it.
+`Groups` is optional. You can leave it out, sign in as the super admin, and set the groups on the **Access** screen instead. Once anyone saves that screen, the saved groups are used and `Groups` in this file is ignored.
+
+Use the domain's short (NetBIOS) name, or give a group's SID instead. Anyone who can write to this file, or to the `AccessGroups` table, controls access, so limit the file to server administrators and give the application pool identity read access only. Restart the app after changing it.
 
 ### 4. Turn on Windows authentication
 
@@ -89,6 +91,7 @@ Use HTTPS. Outside Development, the super admin sign-in does not work over plain
 ### How it behaves
 
 - **Domain users** are signed in by Windows. Nested groups count. After a group change, a user must sign out of Windows and back in before it takes effect.
+- **Access group changes** apply immediately and are logged with the old and new groups. An admin cannot save an Admin group they are not in, so they cannot lock themselves out; the super admin can.
 - **The super admin** signs in at `/Account/Login` and is signed out after 30 idle minutes. Five wrong passwords from one address block that address for 15 minutes; restarting the app clears this. Attempts are logged.
 - **To change the super admin password,** repeat steps 2 and 3. Existing super admin sessions end. To disable the account, blank the hash.
 

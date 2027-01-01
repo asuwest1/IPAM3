@@ -27,7 +27,7 @@ public class AccessControlTests : IDisposable
     {
         var (vlanId, _) = await _app.Seed();
         var client = _app.Client(group);
-        foreach (var url in new[] { "/", "/Vlans", $"/Vlans/Details/{vlanId}", "/IpAddresses", "/Import" })
+        foreach (var url in new[] { "/", "/Vlans", $"/Vlans/Details/{vlanId}", "/IpAddresses", "/Import", "/Access" })
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
     }
 
@@ -61,7 +61,7 @@ public class AccessControlTests : IDisposable
         }
 
         Assert.Equal(canChange, await IsAllowed(client.GetAsync("/Vlans/Edit/1")));
-        foreach (var url in new[] { "/Vlans/Edit/1", "/Vlans/Delete/1", "/IpAddresses/Release/1", "/Import/Upload" })
+        foreach (var url in new[] { "/Vlans/Edit/1", "/Vlans/Delete/1", "/IpAddresses/Release/1", "/Import/Upload", "/Access" })
             Assert.Equal(canChange, await IsAllowed(client.PostAsync(url, null)));
 
         static async Task<bool> IsAllowed(Task<HttpResponseMessage> request) =>
@@ -170,6 +170,49 @@ public class AccessControlTests : IDisposable
     }
 
     [Fact]
+    public async Task Admin_can_change_the_groups_and_it_applies_at_once()
+    {
+        var newcomer = _app.Client(@"CORP\New-Viewers");
+        var oldViewer = _app.Client(Viewer);
+        Assert.Equal(HttpStatusCode.Forbidden, (await newcomer.GetAsync("/")).StatusCode);
+
+        var response = await SaveGroups(_app.Client(Admin), Admin, Editor, @" CORP\New-Viewers ");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await newcomer.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await oldViewer.GetAsync("/")).StatusCode);
+        Assert.Contains(@"by CORP\someone", await _app.Client(Admin).GetStringAsync("/Access"));
+    }
+
+    [Theory]
+    [InlineData("IPAM-Admins", Viewer, "Write the group as")]
+    [InlineData(Admin, @"OTHER\Missing", "was not found")]
+    [InlineData(@"CORP\Someone-Elses-Group", Viewer, "lose your own admin access")]
+    [InlineData("", Viewer, "lose your own admin access")]
+    public async Task Bad_group_changes_are_refused(string admin, string viewer, string message)
+    {
+        var client = _app.Client(Admin);
+        var response = await SaveGroups(client, admin, Editor, viewer);
+
+        Assert.Contains(message, await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, await _app.Db(db => db.AccessGroups.CountAsync()));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Vlans/Create")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Super_admin_can_set_any_admin_group_and_a_blank_one_grants_nothing()
+    {
+        var client = _app.Client(null);
+        await SignIn(client, TestApp.Password);
+
+        await SaveGroups(client, @"CORP\Other-Admins", "", "");
+
+        Assert.Equal(HttpStatusCode.OK, (await _app.Client(@"CORP\Other-Admins").GetAsync("/Vlans/Create")).StatusCode);
+        foreach (var old in new[] { Admin, Editor, Viewer, "blank," })
+            Assert.Equal(HttpStatusCode.Forbidden, (await _app.Client(old).GetAsync("/")).StatusCode);
+    }
+
+    [Fact]
     public async Task Sign_in_does_not_redirect_to_other_sites()
     {
         var response = await SignIn(_app.Client(null), TestApp.Password, "https://evil.example/");
@@ -262,6 +305,9 @@ public class AccessControlTests : IDisposable
 
     private Task<string?> Device(string address) =>
         _app.Db(db => db.IpAddresses.Where(ip => ip.Address == address).Select(ip => ip.DeviceName).SingleAsync());
+
+    private static Task<HttpResponseMessage> SaveGroups(HttpClient client, string admin, string editor, string viewer) =>
+        TestApp.Post(client, "/Access", "/Access", ("Admin", admin), ("Editor", editor), ("Viewer", viewer));
 
     private static Task<HttpResponseMessage> SignIn(HttpClient client, string password, string returnUrl = "/") =>
         TestApp.Post(client, "/Account/Login", "/Account/Login",

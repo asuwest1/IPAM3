@@ -8,6 +8,7 @@ namespace IPAM3.Security;
 public interface IGroupMembership
 {
     bool IsMember(ClaimsPrincipal user, string group);
+    bool GroupExists(string group);
 }
 
 /// <summary>Checks the user's Windows logon token, which includes nested domain groups.</summary>
@@ -29,6 +30,23 @@ public class WindowsGroupMembership : IGroupMembership
 
         var sid = Resolve(group);
         return sid != null && new WindowsPrincipal(identity).IsInRole(sid);
+    }
+
+    public bool GroupExists(string group)
+    {
+        // Translating a SID back to a name proves that it exists; a name is proved by its SID.
+        var sid = Resolve(group);
+        if (sid == null)
+            return false;
+        try
+        {
+            sid.Translate(typeof(NTAccount));
+            return true;
+        }
+        catch (Exception ex) when (ex is IdentityNotMappedException or SystemException)
+        {
+            return false;
+        }
     }
 
     private SecurityIdentifier? Resolve(string group)
@@ -56,4 +74,5 @@ public class WindowsGroupMembership : IGroupMembership
 public class NoGroupMembership : IGroupMembership
 {
     public bool IsMember(ClaimsPrincipal user, string group) => false;
+    public bool GroupExists(string group) => false;
 }

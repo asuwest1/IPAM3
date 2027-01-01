@@ -1,6 +1,6 @@
 # User guide
 
-The navigation bar has four sections: **Dashboard**, **VLANs**, **IP Addresses** and **Import**. To see the screens with sample data, open the files in [`mockups/`](../mockups) in a browser. They are illustrations, so small details differ from the running app.
+The navigation bar has five sections: **Dashboard**, **VLANs**, **IP Addresses**, **Import** and **Access**. To see the screens with sample data, open the files in [`mockups/`](../mockups) in a browser. They are illustrations, so small details differ from the running app.
 
 ## Signing in and permissions
 
@@ -10,9 +10,17 @@ You are signed in with your Windows account. What you can do depends on your sec
 |---|---|
 | Viewer | See every screen |
 | Editor | The same, and add VLANs, and assign and edit IP addresses |
-| Admin | Everything, including editing and deleting VLANs, releasing addresses, and importing |
+| Admin | Everything, including editing and deleting VLANs, releasing addresses, importing, and changing the access groups |
 
 Buttons you cannot use are hidden. If you see **Access denied**, ask an administrator to check your group; after a change, sign out of Windows and back in.
+
+### Change the access groups
+
+Admins can choose **Access** to set which Active Directory security group gives each level of access. Others can see this screen but not change it.
+
+Enter each group as `DOMAIN\Group`, then choose **Save**. The change applies immediately. Leaving a group blank gives nobody that access. You cannot save an Admin group that you are not in; the super admin can.
+
+To add or remove people, change the group's members in Active Directory.
 
 ## Typical first use
 

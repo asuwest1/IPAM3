@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Security.Principal;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.Extensions.Options;
 
 namespace IPAM3.Security;
 
@@ -11,21 +10,21 @@ public class GroupRoleTransformation : IClaimsTransformation
     private const string IdentityType = "IPAM3.Groups";
 
     private readonly IGroupMembership _membership;
-    private readonly AccessControlOptions.GroupOptions _groups;
+    private readonly AccessGroupStore _store;
 
-    public GroupRoleTransformation(IGroupMembership membership, IOptions<AccessControlOptions> options)
+    public GroupRoleTransformation(IGroupMembership membership, AccessGroupStore store)
     {
         _membership = membership;
-        _groups = options.Value.Groups;
+        _store = store;
     }
 
-    public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+    public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         // This runs more than once per request, so it must not repeat itself.
         if (principal.Identity is not { IsAuthenticated: true } user ||
             user.AuthenticationType == AuthSchemes.SuperAdmin ||
             principal.Identities.Any(i => i.AuthenticationType == IdentityType))
-            return Task.FromResult(principal);
+            return principal;
 
         var id = OperatingSystem.IsWindows() && user is WindowsIdentity windows
             ? windows.User?.Value
@@ -36,11 +35,12 @@ public class GroupRoleTransformation : IClaimsTransformation
         var roles = new ClaimsIdentity(IdentityType);
         roles.AddClaim(new Claim(ClaimTypes.NameIdentifier, id ?? user.Name ?? string.Empty));
 
-        AddRole(Roles.Admin, _groups.Admin);
-        AddRole(Roles.Editor, _groups.Editor);
-        AddRole(Roles.Viewer, _groups.Viewer);
+        var groups = await _store.GetAsync();
+        AddRole(Roles.Admin, groups.Admin);
+        AddRole(Roles.Editor, groups.Editor);
+        AddRole(Roles.Viewer, groups.Viewer);
 
-        return Task.FromResult(new ClaimsPrincipal(principal.Identities.Append(roles)));
+        return new ClaimsPrincipal(principal.Identities.Append(roles));
 
         void AddRole(string role, string group)
         {

@@ -28,6 +28,8 @@ public static class Policies
     public const string EditAssignments = "EditAssignments";
     public const string Delete = "Delete";
     public const string Import = "Import";
+    /// <summary>Change which security groups grant each role.</summary>
+    public const string ManageAccess = "ManageAccess";
 
     public static void Configure(AuthorizationOptions options)
     {
@@ -37,6 +39,7 @@ public static class Policies
         Allow(options, EditAssignments, Roles.SuperAdmin, Roles.Admin, Roles.Editor);
         Allow(options, Delete, Roles.SuperAdmin, Roles.Admin);
         Allow(options, Import, Roles.SuperAdmin, Roles.Admin);
+        Allow(options, ManageAccess, Roles.SuperAdmin, Roles.Admin);
 
         // Anything without its own attribute still needs a role.
         options.FallbackPolicy = options.GetPolicy(View);

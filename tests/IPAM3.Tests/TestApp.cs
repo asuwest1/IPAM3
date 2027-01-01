@@ -91,6 +91,7 @@ public class TestApp : WebApplicationFactory<Program>
     private class FakeMembership : IGroupMembership
     {
         public bool IsMember(ClaimsPrincipal user, string group) => user.HasClaim("test-group", group);
+        public bool GroupExists(string group) => group.StartsWith(@"CORP\");
     }
 
     private class FakeWindowsHandler : AuthenticationHandler<AuthenticationSchemeOptions>
