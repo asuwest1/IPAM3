@@ -56,13 +56,22 @@ public class IpAddressesController : Controller
     }
 
     [Authorize(Policy = Policies.Add)]
-    public IActionResult Assign(string? address, int? vlanId)
+    public async Task<IActionResult> Assign(string? address, int? vlanId)
     {
         var model = new IpAssignViewModel
         {
             Address = address ?? string.Empty,
             VlanId = vlanId
         };
+
+        // Show what is already recorded, so that editing one detail does not lose the others.
+        var existing = await _db.IpAddresses.FirstOrDefaultAsync(ip => ip.Address == model.Address);
+        if (existing != null)
+        {
+            model.DeviceName = existing.DeviceName ?? string.Empty;
+            model.Notes = existing.Notes;
+        }
+
         return View(model);
     }
 
@@ -84,10 +93,10 @@ public class IpAddressesController : Controller
         if (existing != null)
         {
             // Overwriting a record is an edit, which needs more than permission to add.
-            if (!await _auth.CanAsync(User, Policies.Edit))
+            if (!await _auth.CanAsync(User, Policies.EditAssignments))
             {
                 ModelState.AddModelError("Address",
-                    "This IP is already recorded. Only an administrator can change it.");
+                    "This IP is already recorded, and you do not have permission to change it.");
                 return View(model);
             }
 

@@ -69,20 +69,21 @@ public class AccessControlTests : IDisposable
     }
 
     [Fact]
-    public async Task Editor_can_add_but_not_overwrite()
+    public async Task Editor_can_add_and_edit_assignments()
     {
         await _app.Seed();
         var client = _app.Client(Editor);
 
         await TestApp.Post(client, "/Vlans/Create", "/Vlans/Create", ("Name", "New"), ("Cidr", "10.1.0.0/24"));
         await TestApp.Post(client, "/IpAddresses/Assign", "/Vlans/Create", ("Address", "10.0.0.6"), ("DeviceName", "added"));
-        var overwrite = await TestApp.Post(client, "/IpAddresses/Assign", "/Vlans/Create",
-            ("Address", "10.0.0.5"), ("DeviceName", "changed"));
 
-        Assert.Contains("Only an administrator can change it", await overwrite.Content.ReadAsStringAsync());
+        var form = "/IpAddresses/Assign?address=10.0.0.5";
+        Assert.Contains("value=\"original\"", await client.GetStringAsync(form));
+        await TestApp.Post(client, "/IpAddresses/Assign", form, ("Address", "10.0.0.5"), ("DeviceName", "changed"));
+
         Assert.Equal(2, await _app.Db(db => db.Vlans.CountAsync()));
         Assert.Equal("added", await Device("10.0.0.6"));
-        Assert.Equal("original", await Device("10.0.0.5"));
+        Assert.Equal("changed", await Device("10.0.0.5"));
     }
 
     [Fact]

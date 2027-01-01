@@ -30,7 +30,6 @@ Found by reading the code and running the app (.NET 6, SQL Server 2019) while pr
 | `10.0.1.051` and network addresses such as `10.0.1.0` can be assigned | Seen | Enter addresses carefully |
 | Manual assignment overwrites an existing record without confirmation | Code | Search for the address first |
 | Addresses sort as text | Code | |
-| An editor can add a second record for a recorded address by writing it differently, such as `10.0.1.051` | Code | Fix: store addresses in one standard form |
 | `Reserved` exists, but no screen can set it | Code | |
 | Manual changes and deletions leave no audit trail | Code | Rely on database backups |
 

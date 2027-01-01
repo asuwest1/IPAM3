@@ -22,7 +22,10 @@ public static class Policies
 {
     public const string View = "View";
     public const string Add = "Add";
+    /// <summary>Change VLANs.</summary>
     public const string Edit = "Edit";
+    /// <summary>Change recorded IP assignments. Releasing one needs Delete.</summary>
+    public const string EditAssignments = "EditAssignments";
     public const string Delete = "Delete";
     public const string Import = "Import";
 
@@ -31,6 +34,7 @@ public static class Policies
         Allow(options, View, Roles.SuperAdmin, Roles.Admin, Roles.Editor, Roles.Viewer);
         Allow(options, Add, Roles.SuperAdmin, Roles.Admin, Roles.Editor);
         Allow(options, Edit, Roles.SuperAdmin, Roles.Admin);
+        Allow(options, EditAssignments, Roles.SuperAdmin, Roles.Admin, Roles.Editor);
         Allow(options, Delete, Roles.SuperAdmin, Roles.Admin);
         Allow(options, Import, Roles.SuperAdmin, Roles.Admin);
 

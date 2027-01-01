@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = Model.Vlan.Name;
     var canAdd = await Auth.CanAsync(User, Policies.Add);
+    var canEditIps = await Auth.CanAsync(User, Policies.EditAssignments);
     var canDelete = await Auth.CanAsync(User, Policies.Delete);
 }
 
@@ -131,6 +132,12 @@
                         <td>@(ip.Notes ?? "-")</td>
                         <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
                         <td>
+                            @if (canEditIps && ip.Id.HasValue)
+                            {
+                                <a asp-controller="IpAddresses" asp-action="Assign"
+                                   asp-route-address="@ip.Address" asp-route-vlanId="@Model.Vlan.Id"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                            }
                             @if (canAdd && ip.Status == IpStatus.Available)
                             {
                                 <a asp-controller="IpAddresses" asp-action="Assign"

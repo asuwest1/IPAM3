@@ -28,14 +28,16 @@ Keep passwords out of `appsettings.json`. The default connection string also set
 
 ## Access control
 
-| | Who | View | Add | Edit | Delete | Import |
-|---|---|---|---|---|---|---|
-| **Super admin** | One local account, not in the domain | Yes | Yes | Yes | Yes | Yes |
-| **Admin** | AD security group | Yes | Yes | Yes | Yes | Yes |
-| **Editor** | AD security group | Yes | Yes | | | |
-| **Viewer** | AD security group | Yes | | | | |
+| | Who | View | Add | Edit IP assignments | Edit VLANs | Delete and release | Import |
+|---|---|---|---|---|---|---|---|
+| **Super admin** | One local account, not in the domain | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Admin** | AD security group | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Editor** | AD security group | Yes | Yes | Yes | | | |
+| **Viewer** | AD security group | Yes | | | | | |
 
-*Add* means creating VLANs and assigning addresses that have no record yet. Overwriting a recorded address is an *edit*; releasing one is a *delete*. Someone in several groups gets the permissions of all of them. Everyone else is refused.
+*Add* means creating VLANs and assigning free addresses. Someone in several groups gets the permissions of all of them. Everyone else is refused.
+
+No screen in the app changes the groups: which groups give access is set on the server, and who is in them is managed in Active Directory.
 
 ### 1. Create the groups
 

@@ -50,7 +50,7 @@ Default pattern: `{controller=Home}/{action=Index}/{id?}`. Responses are HTML; t
 
 ## Access control
 
-`Security/Policies.cs` maps roles to five policies: `View`, `Add`, `Edit`, `Delete` and `Import`. `View` is the fallback, so a new page needs a role even without an attribute. Put `[Authorize(Policy = ...)]` on anything that changes data; a test fails if a POST action has none. Views hide buttons with `Auth.CanAsync(User, Policies.X)`.
+`Security/Policies.cs` maps roles to six policies: `View`, `Add`, `Edit` (VLANs), `EditAssignments`, `Delete` and `Import`. `View` is the fallback, so a new page needs a role even without an attribute. Put `[Authorize(Policy = ...)]` on anything that changes data; a test fails if a POST action has none. Views hide buttons with `Auth.CanAsync(User, Policies.X)`.
 
 Each request uses the super admin cookie if there is one, and Windows (Negotiate) otherwise. `GroupRoleTransformation` then turns AD group membership into role claims, on every request, so nothing about a domain user is cached in a cookie.
 

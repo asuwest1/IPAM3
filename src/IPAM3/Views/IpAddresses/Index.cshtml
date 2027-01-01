@@ -1,6 +1,7 @@
 @model List<IpAddress>
 @{
     ViewData["Title"] = "IP Addresses";
+    var canEdit = await Auth.CanAsync(User, Policies.EditAssignments);
     var canDelete = await Auth.CanAsync(User, Policies.Delete);
 }
 
@@ -71,6 +72,10 @@
                 <td>@(ip.Notes ?? "-")</td>
                 <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
                 <td>
+                    @if (canEdit)
+                    {
+                        <a asp-action="Assign" asp-route-address="@ip.Address" class="btn btn-sm btn-outline-primary">Edit</a>
+                    }
                     @if (canDelete)
                     {
                         <form asp-action="Release" asp-route-id="@ip.Id" method="post" class="d-inline"

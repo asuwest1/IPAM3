@@ -9,8 +9,8 @@ You are signed in with your Windows account. What you can do depends on your sec
 | Group | Can do |
 |---|---|
 | Viewer | See every screen |
-| Editor | The same, and add VLANs and assign free addresses |
-| Admin | Everything, including edit, delete, release and import |
+| Editor | The same, and add VLANs, and assign and edit IP addresses |
+| Admin | Everything, including editing and deleting VLANs, releasing addresses, and importing |
 
 Buttons you cannot use are hidden. If you see **Access denied**, ask an administrator to check your group; after a change, sign out of Windows and back in.
 
@@ -87,11 +87,11 @@ Addresses sort as text, so `10.0.1.10` comes before `10.0.1.2`.
 The app picks the VLAN from the address. Write addresses without leading zeros: `10.0.1.051` is stored as a separate entry from `10.0.1.51`.
 
 > [!CAUTION]
-> For admins, assigning an address that is already recorded **overwrites** its device name and notes without asking, and makes it manual. Editors are refused instead.
+> Typing in an address that is already recorded, instead of choosing **Edit**, **overwrites** its device name and notes without asking, and makes it manual.
 
 ### Change an assignment
 
-There is no edit button. Use **Manual Assign** with the same address and enter all the details again. To hand an address back to RVTools, release it and run the next import.
+Choose **Edit** beside the address, change the details, and choose **Assign IP**. This makes the assignment manual, so imports no longer update it. To hand an address back to RVTools, release it and run the next import.
 
 ### Release an address
 
