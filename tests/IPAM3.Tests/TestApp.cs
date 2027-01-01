@@ -1,18 +1,13 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using IPAM3.Data;
 using IPAM3.Models;
 using IPAM3.Security;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace IPAM3.Tests;
 
@@ -41,10 +36,7 @@ public class TestApp : WebApplicationFactory<Program>
         {
             services.Remove(services.Single(d => d.ServiceType == typeof(DbContextOptions<IpamDbContext>)));
             services.AddDbContext<IpamDbContext>(o => o.UseInMemoryDatabase(_database));
-            services.AddSingleton<IGroupMembership, FakeMembership>();
-            services.AddTransient<FakeWindowsHandler>();
-            services.PostConfigure<AuthenticationOptions>(o =>
-                o.SchemeMap[AuthSchemes.Windows].HandlerType = typeof(FakeWindowsHandler));
+            FakeWindowsSignIn.Install(services);
         });
     }
 
@@ -86,28 +78,5 @@ public class TestApp : WebApplicationFactory<Program>
         return await client.PostAsync(url, new FormUrlEncodedContent(fields
             .Append(("__RequestVerificationToken", token))
             .Select(f => new KeyValuePair<string, string>(f.Item1, f.Item2))));
-    }
-
-    private class FakeMembership : IGroupMembership
-    {
-        public bool IsMember(ClaimsPrincipal user, string group) => user.HasClaim("test-group", group);
-        public bool GroupExists(string group) => group.StartsWith(@"CORP\");
-    }
-
-    private class FakeWindowsHandler : AuthenticationHandler<AuthenticationSchemeOptions>
-    {
-        public FakeWindowsHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
-            UrlEncoder encoder, ISystemClock clock) : base(options, logger, encoder, clock) { }
-
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-        {
-            if (!Request.Headers.TryGetValue("X-Groups", out var groups))
-                return Task.FromResult(AuthenticateResult.NoResult());
-
-            var claims = groups.ToString().Split(',').Select(g => new Claim("test-group", g))
-                .Append(new Claim(ClaimTypes.Name, @"CORP\someone"));
-            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(
-                new ClaimsPrincipal(new ClaimsIdentity(claims, "Negotiate")), Scheme.Name)));
-        }
     }
 }

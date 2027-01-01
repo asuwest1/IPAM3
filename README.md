@@ -56,10 +56,10 @@ The app creates the database and its tables on first start. **Do not also run `s
 ```text
 IPAM3.sln
 src/IPAM3/        The web application
-tests/            Access control tests
+tests/            Access control tests, and browser tests in tests/e2e
 sql/              Standalone schema script (alternative to EF migrations)
 mockups/          Static HTML mockups of each screen, with sample data
 docs/             Documentation
 ```
 
-Run the tests with `dotnet test`. There is no license file in the repository.
+Run the access control tests with `dotnet test`. For the browser tests, see [tests/e2e](tests/e2e/README.md). There is no license file in the repository.

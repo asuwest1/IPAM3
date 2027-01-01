@@ -149,4 +149,4 @@ dotnet ef migrations add <Name> --project src/IPAM3
 
 Leave `sql/001_InitialSchema.sql` alone. It matches the first migration only, and the [recovery steps](deployment.md#recovering-a-script-created-database) rely on that: the app adds later tables itself.
 
-`dotnet test` runs the access control tests, which need no database or domain. `IpUtility` and the import rules have no tests and are the best places to add some, since most [known issues](known-issues.md) are there.
+`dotnet test` runs the access control tests, which need no database or domain. The [browser tests](../tests/e2e/README.md) cover the main functions of the whole app and need SQL Server. `IpUtility` and the import rules have no unit tests and are the best places to add some, since most [known issues](known-issues.md) are there.
