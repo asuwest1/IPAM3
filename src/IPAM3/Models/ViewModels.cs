@@ -26,6 +26,9 @@ public class VlanEditViewModel : VlanCreateViewModel
 
 public class IpAssignViewModel
 {
+    /// <summary>The record being edited, or null when assigning an address.</summary>
+    public int? RecordId { get; set; }
+
     [Required]
     [RegularExpression(@"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$",
         ErrorMessage = "Must be a valid IPv4 address")]

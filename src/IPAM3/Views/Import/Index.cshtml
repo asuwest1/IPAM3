@@ -5,38 +5,41 @@
 
 <h2>RVTools Import</h2>
 
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">Upload RVTools Export</h5>
-            </div>
-            <div class="card-body">
-                <form asp-action="Upload" method="post" enctype="multipart/form-data">
-                    @Html.AntiForgeryToken()
-                    <div class="mb-3">
-                        <label class="form-label">Select RVTools Excel File (.xlsx)</label>
-                        <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required />
-                    </div>
-                    <div class="alert alert-info small">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Requirements:</strong>
-                        <ul class="mb-0 mt-1">
-                            <li>File must contain <strong>vInfo</strong> and <strong>vNetwork</strong> tabs</li>
-                            <li>vInfo: columns <code>VM</code>, <code>DNS Name</code>, <code>Powerstate</code></li>
-                            <li>vNetwork: columns <code>VM</code>, <code>IPv4 Address</code></li>
-                            <li>Powered-off VMs are automatically excluded</li>
-                            <li>Manually assigned IPs will not be overwritten</li>
-                        </ul>
-                    </div>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-upload"></i> Import
-                    </button>
-                </form>
+@if (await Auth.CanAsync(User, Policies.Import))
+{
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Upload RVTools Export</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label">Select RVTools Excel File (.xlsx)</label>
+                            <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required />
+                        </div>
+                        <div class="alert alert-info small">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Requirements:</strong>
+                            <ul class="mb-0 mt-1">
+                                <li>File must contain <strong>vInfo</strong> and <strong>vNetwork</strong> tabs</li>
+                                <li>vInfo: columns <code>VM</code>, <code>DNS Name</code>, <code>Powerstate</code></li>
+                                <li>vNetwork: columns <code>VM</code>, <code>IPv4 Address</code></li>
+                                <li>Powered-off VMs are automatically excluded</li>
+                                <li>Manually assigned IPs will not be overwritten</li>
+                            </ul>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload"></i> Import
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
+}
 
 <div class="card">
     <div class="card-header">

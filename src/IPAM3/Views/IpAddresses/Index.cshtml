@@ -1,13 +1,18 @@
 @model List<IpAddress>
 @{
     ViewData["Title"] = "IP Addresses";
+    var canEdit = await Auth.CanAsync(User, Policies.EditAssignments);
+    var canDelete = await Auth.CanAsync(User, Policies.Delete);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Assigned IP Addresses</h2>
-    <a asp-action="Assign" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Manual Assign
-    </a>
+    @if (await Auth.CanAsync(User, Policies.Add))
+    {
+        <a asp-action="Assign" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Manual Assign
+        </a>
+    }
 </div>
 
 <div class="card mb-3">
@@ -67,11 +72,18 @@
                 <td>@(ip.Notes ?? "-")</td>
                 <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
                 <td>
-                    <form asp-action="Release" asp-route-id="@ip.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Release this IP assignment?')">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Release</button>
-                    </form>
+                    @if (canEdit)
+                    {
+                        <a asp-action="Assign" asp-route-address="@ip.Address" class="btn btn-sm btn-outline-primary">Edit</a>
+                    }
+                    @if (canDelete)
+                    {
+                        <form asp-action="Release" asp-route-id="@ip.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Release this IP assignment?')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Release</button>
+                        </form>
+                    }
                 </td>
             </tr>
         }

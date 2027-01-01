@@ -1,6 +1,26 @@
 # User guide
 
-The navigation bar has four sections: **Dashboard**, **VLANs**, **IP Addresses** and **Import**. To see the screens with sample data, open the files in [`mockups/`](../mockups) in a browser. They are illustrations, so small details differ from the running app.
+The navigation bar has five sections: **Dashboard**, **VLANs**, **IP Addresses**, **Import** and **Access**. To see the screens with sample data, open the files in [`mockups/`](../mockups) in a browser. They are illustrations, so small details differ from the running app.
+
+## Signing in and permissions
+
+You are signed in with your Windows account. What you can do depends on your security group:
+
+| Group | Can do |
+|---|---|
+| Viewer | See every screen |
+| Editor | The same, and add VLANs, and assign and edit IP addresses |
+| Admin | Everything, including editing and deleting VLANs, releasing addresses, importing, and changing the access groups |
+
+Buttons you cannot use are hidden. If you see **Access denied**, ask an administrator to check your group; after a change, sign out of Windows and back in.
+
+### Change the access groups
+
+Admins can choose **Access** to set which Active Directory security group gives each level of access. Others can see this screen but not change it.
+
+Enter each group as `DOMAIN\Group`, then choose **Save**. The change applies immediately. Leaving a group blank gives nobody that access. You cannot save an Admin group that you are not in; the super admin can.
+
+To add or remove people, change the group's members in Active Directory.
 
 ## Typical first use
 
@@ -75,11 +95,11 @@ Addresses sort as text, so `10.0.1.10` comes before `10.0.1.2`.
 The app picks the VLAN from the address. Write addresses without leading zeros: `10.0.1.051` is stored as a separate entry from `10.0.1.51`.
 
 > [!CAUTION]
-> Assigning an address that is already recorded **overwrites** its device name and notes without asking, and makes it manual.
+> Typing in an address that is already recorded, instead of choosing **Edit**, **overwrites** its device name and notes without asking, and makes it manual.
 
 ### Change an assignment
 
-There is no edit button. Use **Manual Assign** with the same address and enter all the details again. To hand an address back to RVTools, release it and run the next import.
+Choose **Edit** beside the address, change the device name or notes, and choose **Assign IP**. This makes the assignment manual, so imports no longer update it. The address itself cannot be changed: assign the new one, and ask an admin to release the old one. To hand an address back to RVTools, release it and run the next import.
 
 ### Release an address
 

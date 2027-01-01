@@ -11,6 +11,7 @@ public class IpamDbContext : DbContext
     public DbSet<IpAddress> IpAddresses => Set<IpAddress>();
     public DbSet<VlanTag> VlanTags => Set<VlanTag>();
     public DbSet<ImportLog> ImportLogs => Set<ImportLog>();
+    public DbSet<AccessGroup> AccessGroups => Set<AccessGroup>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

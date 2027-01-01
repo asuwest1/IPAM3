@@ -1,6 +1,9 @@
 @model VlanDetailViewModel
 @{
     ViewData["Title"] = Model.Vlan.Name;
+    var canAdd = await Auth.CanAsync(User, Policies.Add);
+    var canEditIps = await Auth.CanAsync(User, Policies.EditAssignments);
+    var canDelete = await Auth.CanAsync(User, Policies.Delete);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -21,11 +24,17 @@
         </div>
     </div>
     <div>
-        <a asp-action="Edit" asp-route-id="@Model.Vlan.Id" class="btn btn-outline-primary btn-sm">Edit</a>
-        <a asp-controller="IpAddresses" asp-action="Assign" asp-route-vlanId="@Model.Vlan.Id"
-           class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Assign IP
-        </a>
+        @if (await Auth.CanAsync(User, Policies.Edit))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Vlan.Id" class="btn btn-outline-primary btn-sm">Edit</a>
+        }
+        @if (canAdd)
+        {
+            <a asp-controller="IpAddresses" asp-action="Assign" asp-route-vlanId="@Model.Vlan.Id"
+               class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg"></i> Assign IP
+            </a>
+        }
     </div>
 </div>
 
@@ -123,13 +132,19 @@
                         <td>@(ip.Notes ?? "-")</td>
                         <td>@(ip.LastSeen?.ToString("MM/dd/yyyy HH:mm") ?? "-")</td>
                         <td>
-                            @if (ip.Status == IpStatus.Available)
+                            @if (canEditIps && ip.Id.HasValue)
+                            {
+                                <a asp-controller="IpAddresses" asp-action="Assign"
+                                   asp-route-address="@ip.Address" asp-route-vlanId="@Model.Vlan.Id"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                            }
+                            @if (canAdd && ip.Status == IpStatus.Available)
                             {
                                 <a asp-controller="IpAddresses" asp-action="Assign"
                                    asp-route-address="@ip.Address" asp-route-vlanId="@Model.Vlan.Id"
                                    class="btn btn-sm btn-outline-primary">Assign</a>
                             }
-                            else if (ip.Id.HasValue)
+                            else if (canDelete && ip.Id.HasValue)
                             {
                                 <form asp-controller="IpAddresses" asp-action="Release"
                                       asp-route-id="@ip.Id" asp-route-vlanId="@Model.Vlan.Id"

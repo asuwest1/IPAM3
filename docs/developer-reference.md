@@ -18,7 +18,8 @@ flowchart LR
 | Path under `src/IPAM3` | Contents |
 |---|---|
 | `Program.cs` | Service registration, middleware, migration on start |
-| `Controllers/` | `Home`, `Vlans`, `IpAddresses`, `Import` |
+| `Controllers/` | `Home`, `Vlans`, `IpAddresses`, `Import`, `Access`, `Account` |
+| `Security/` | Sign-in, group-to-role mapping, policies |
 | `Services/RvToolsImportService.cs` | Workbook parsing and import rules |
 | `Models/` | Entities, view models, and `IpUtility` (CIDR arithmetic) |
 | `Data/` | `IpamDbContext` and migrations |
@@ -42,8 +43,21 @@ Default pattern: `{controller=Home}/{action=Index}/{id?}`. Responses are HTML; t
 | POST | `/IpAddresses/Release/{id}` | `vlanId` | Delete the record |
 | GET | `/Import` | | Form and latest 100 log entries |
 | POST | `/Import/Upload` | `file` | Run an import |
+| GET, POST | `/Access` | `Admin`, `Editor`, `Viewer` | Show or change the access groups |
+| GET, POST | `/Account/Login` | `UserName`, `Password`, `ReturnUrl` | Super admin sign-in |
+| POST | `/Account/Logout` | | Super admin sign-out |
 
 `status` takes an `IpStatus` name. `VlanId` on assignment only decides where to redirect; the VLAN is worked out from the address.
+
+## Access control
+
+`Security/Policies.cs` maps roles to seven policies: `View`, `Add`, `Edit` (VLANs), `EditAssignments`, `Delete`, `Import` and `ManageAccess`. `View` is the fallback, so a new page needs a role even without an attribute. Put `[Authorize(Policy = ...)]` on anything that changes data; a test fails if a POST action has none. Views hide buttons with `Auth.CanAsync(User, Policies.X)`.
+
+Each request uses the super admin cookie if there is one, and Windows (Negotiate) otherwise. `GroupRoleTransformation` then turns AD group membership into role claims, on every request, so nothing about a domain user is cached in a cookie.
+
+`AccessGroupStore` supplies the groups: the `AccessGroups` rows if there are any, otherwise configuration. It caches them for 30 seconds and clears the cache on save.
+
+Group checks need Windows. Elsewhere the app runs, but only the super admin can sign in.
 
 ## Data model
 
@@ -84,9 +98,15 @@ erDiagram
         nvarchar(15) IpAddress
         nvarchar(255) DeviceName
     }
+    AccessGroups {
+        nvarchar(20) Role PK
+        nvarchar(300) GroupName
+        datetime2 UpdatedAt
+        nvarchar(256) UpdatedBy
+    }
 ```
 
-- Both foreign keys cascade on delete. `ImportLogs` has no relationships.
+- Both foreign keys cascade on delete. `ImportLogs` and `AccessGroups` have no relationships.
 - `(VlanId, Tag)` is unique. `IpAddresses` is also indexed on `(VlanId, Status)` and `ImportLogs` on `Timestamp`.
 - `IpAddress.Status`: 0 Available, 1 Assigned, 2 ManuallyAssigned, 3 Reserved.
 - `ImportLog.Level`: 0 Info, 1 Warning, 2 Error.
@@ -127,6 +147,6 @@ To change the schema, edit the entities, then add a migration:
 dotnet ef migrations add <Name> --project src/IPAM3
 ```
 
-Update `sql/001_InitialSchema.sql` as well, or retire it. Nothing keeps the two in step.
+Leave `sql/001_InitialSchema.sql` alone. It matches the first migration only, and the [recovery steps](deployment.md#recovering-a-script-created-database) rely on that: the app adds later tables itself.
 
-There are no automated tests. `IpUtility` and the import rules are the best places to start, since most [known issues](known-issues.md) are there.
+`dotnet test` runs the access control tests, which need no database or domain. The [browser tests](../tests/e2e/README.md) cover the main functions of the whole app and need SQL Server. `IpUtility` and the import rules have no unit tests and are the best places to add some, since most [known issues](known-issues.md) are there.

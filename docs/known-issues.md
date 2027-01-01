@@ -6,7 +6,6 @@ Found by reading the code and running the app (.NET 6, SQL Server 2019) while pr
 
 | Issue | Basis | Workaround or fix |
 |---|---|---|
-| **No authentication or authorization.** Anyone who can reach the app can change or delete data. | Code | Restrict network access or use an authenticating proxy |
 | **The SQL script stops the app from starting.** | Seen | [Recovery steps](deployment.md#recovering-a-script-created-database) |
 
 ## Import
@@ -33,6 +32,13 @@ Found by reading the code and running the app (.NET 6, SQL Server 2019) while pr
 | Addresses sort as text | Code | |
 | `Reserved` exists, but no screen can set it | Code | |
 | Manual changes and deletions leave no audit trail | Code | Rely on database backups |
+
+## Access control
+
+| Issue | Basis | Workaround or fix |
+|---|---|---|
+| Windows sign-in and Active Directory group checks have not been tested on a domain-joined server; the automated tests use a stand-in | | Try one user from each group, and one from none, before going live |
+| The log records super admin sign-ins, but not who made each change | Code | |
 
 ## Platform and licensing
 
