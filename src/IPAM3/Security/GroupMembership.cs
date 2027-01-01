@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 using System.Security.Claims;
 using System.Security.Principal;
@@ -15,12 +14,13 @@ public interface IGroupMembership
 [SupportedOSPlatform("windows")]
 public class WindowsGroupMembership : IGroupMembership
 {
-    private readonly ConcurrentDictionary<string, SecurityIdentifier> _sids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly LastKnownCache<SecurityIdentifier> _sids;
     private readonly ILogger<WindowsGroupMembership> _logger;
 
     public WindowsGroupMembership(ILogger<WindowsGroupMembership> logger)
     {
         _logger = logger;
+        _sids = new LastKnownCache<SecurityIdentifier>(Resolve);
     }
 
     public bool IsMember(ClaimsPrincipal user, string group)
@@ -28,14 +28,15 @@ public class WindowsGroupMembership : IGroupMembership
         if (user.Identity is not WindowsIdentity { IsAuthenticated: true } identity)
             return false;
 
-        var sid = Resolve(group);
+        var sid = _sids.Get(group);
         return sid != null && new WindowsPrincipal(identity).IsInRole(sid);
     }
 
     public bool GroupExists(string group)
     {
         // Translating a SID back to a name proves that it exists; a name is proved by its SID.
-        var sid = Resolve(group);
+        // Not from the cache, so saving the Access screen picks up a recreated group at once.
+        var sid = _sids.Refresh(group);
         if (sid == null)
             return false;
         try
@@ -51,20 +52,16 @@ public class WindowsGroupMembership : IGroupMembership
 
     private SecurityIdentifier? Resolve(string group)
     {
-        if (_sids.TryGetValue(group, out var known))
-            return known;
-
         try
         {
-            var sid = group.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase)
+            return group.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase)
                 ? new SecurityIdentifier(group)
                 : (SecurityIdentifier)new NTAccount(group).Translate(typeof(SecurityIdentifier));
-            return _sids[group] = sid;
         }
         catch (Exception ex) when (ex is IdentityNotMappedException or SystemException)
         {
-            // Not cached, so a domain controller outage heals itself. No access meanwhile.
-            _logger.LogError(ex, "Cannot resolve the security group '{Group}'; it grants no access.", group);
+            _logger.LogError(ex, "Cannot resolve the security group '{Group}'. " +
+                "It grants no access unless it was resolved earlier.", group);
             return null;
         }
     }

@@ -68,6 +68,7 @@ public class IpAddressesController : Controller
         var existing = await _db.IpAddresses.FirstOrDefaultAsync(ip => ip.Address == model.Address);
         if (existing != null)
         {
+            model.RecordId = existing.Id;
             model.DeviceName = existing.DeviceName ?? string.Empty;
             model.Notes = existing.Notes;
         }
@@ -90,6 +91,16 @@ public class IpAddressesController : Controller
         }
 
         var existing = await _db.IpAddresses.FirstOrDefaultAsync(ip => ip.Address == model.Address);
+
+        // An edit must stay on the record it was opened for.
+        if (model.RecordId.HasValue && existing?.Id != model.RecordId)
+        {
+            ModelState.AddModelError("Address",
+                "This form can only change the address it was opened for, and that record has changed or been released. " +
+                "Go back and open it again.");
+            return View(model);
+        }
+
         if (existing != null)
         {
             // Overwriting a record is an edit, which needs more than permission to add.

@@ -99,7 +99,7 @@ The app picks the VLAN from the address. Write addresses without leading zeros: 
 
 ### Change an assignment
 
-Choose **Edit** beside the address, change the details, and choose **Assign IP**. This makes the assignment manual, so imports no longer update it. To hand an address back to RVTools, release it and run the next import.
+Choose **Edit** beside the address, change the device name or notes, and choose **Assign IP**. This makes the assignment manual, so imports no longer update it. The address itself cannot be changed: assign the new one, and ask an admin to release the old one. To hand an address back to RVTools, release it and run the next import.
 
 ### Release an address
 

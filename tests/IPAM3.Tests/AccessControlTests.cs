@@ -87,6 +87,32 @@ public class AccessControlTests : IDisposable
     }
 
     [Fact]
+    public async Task Editing_cannot_move_to_another_address()
+    {
+        var (_, ipId) = await _app.Seed();
+        var client = _app.Client(Editor);
+        await TestApp.Post(client, "/IpAddresses/Assign", "/Vlans/Create", ("Address", "10.0.0.6"), ("DeviceName", "other"));
+
+        var form = "/IpAddresses/Assign?address=10.0.0.5";
+        Assert.Contains("readonly", await client.GetStringAsync(form));
+        Assert.DoesNotContain("readonly", await client.GetStringAsync("/IpAddresses/Assign?address=10.0.0.7"));
+
+        foreach (var address in new[] { "10.0.0.6", "10.0.0.7" })
+        {
+            var response = await TestApp.Post(client, "/IpAddresses/Assign", form,
+                ("RecordId", ipId.ToString()), ("Address", address), ("DeviceName", "moved"));
+            Assert.Contains("can only change the address it was opened for", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal("original", await Device("10.0.0.5"));
+        Assert.Equal("other", await Device("10.0.0.6"));
+        Assert.Equal(2, await _app.Db(db => db.IpAddresses.CountAsync()));
+
+        await TestApp.Post(client, "/IpAddresses/Assign", form,
+            ("RecordId", ipId.ToString()), ("Address", "10.0.0.5"), ("DeviceName", "changed"));
+        Assert.Equal("changed", await Device("10.0.0.5"));
+    }
+
+    [Fact]
     public async Task Admin_can_overwrite_release_and_delete()
     {
         var (vlanId, ipId) = await _app.Seed();
