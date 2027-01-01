@@ -43,13 +43,10 @@ public class VlansController : Controller
             return View(model);
         }
 
-        try
+        var cidrError = IpUtility.GetVlanCidrError(model.Cidr);
+        if (cidrError != null)
         {
-            IpUtility.GetNetworkAddress(model.Cidr);
-        }
-        catch
-        {
-            ModelState.AddModelError("Cidr", "Invalid CIDR notation.");
+            ModelState.AddModelError("Cidr", cidrError);
             return View(model);
         }
 
@@ -86,6 +83,14 @@ public class VlansController : Controller
 
         if (vlan == null)
             return NotFound();
+
+        // VLANs saved before CIDRs were fully validated may still hold an unusable one.
+        var cidrError = IpUtility.GetVlanCidrError(vlan.Cidr);
+        if (cidrError != null)
+        {
+            TempData["Error"] = $"VLAN '{vlan.Name}' cannot be displayed. {cidrError} Please correct it.";
+            return RedirectToAction(nameof(Edit), new { id = vlan.Id });
+        }
 
         var allUsableAddresses = IpUtility.GetAllUsableAddresses(vlan.Cidr).ToList();
         var assignedDict = vlan.IpAddresses.ToDictionary(ip => ip.Address);
@@ -177,6 +182,13 @@ public class VlansController : Controller
         if (await _db.Vlans.AnyAsync(v => v.Cidr == model.Cidr && v.Id != id))
         {
             ModelState.AddModelError("Cidr", "This CIDR already exists.");
+            return View(model);
+        }
+
+        var cidrError = IpUtility.GetVlanCidrError(model.Cidr);
+        if (cidrError != null)
+        {
+            ModelState.AddModelError("Cidr", cidrError);
             return View(model);
         }
 

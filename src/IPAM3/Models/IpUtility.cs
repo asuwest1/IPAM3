@@ -1,9 +1,38 @@
 using System.Net;
+using System.Net.Sockets;
 
 namespace IPAM3.Models;
 
 public static class IpUtility
 {
+    /// <summary>
+    /// Largest block a VLAN may cover. The details page lists every address, so bigger
+    /// blocks can exhaust the server's memory.
+    /// </summary>
+    public const int MinVlanPrefix = 12;
+
+    /// <summary>True if the text is an IPv4 address followed by a prefix from 0 to 32.</summary>
+    public static bool IsValidCidr(string? cidr)
+    {
+        var parts = cidr?.Split('/');
+        return parts?.Length == 2
+            && IPAddress.TryParse(parts[0], out var ip)
+            && ip.AddressFamily == AddressFamily.InterNetwork
+            && int.TryParse(parts[1], out var prefix)
+            && prefix is >= 0 and <= 32;
+    }
+
+    /// <summary>Returns why the CIDR cannot be used for a VLAN, or null if it can.</summary>
+    public static string? GetVlanCidrError(string? cidr)
+    {
+        if (!IsValidCidr(cidr))
+            return "Invalid CIDR notation.";
+
+        return int.Parse(cidr!.Split('/')[1]) < MinVlanPrefix
+            ? $"CIDR prefix must be between /{MinVlanPrefix} and /32."
+            : null;
+    }
+
     public static int GetTotalUsableAddresses(string cidr)
     {
         if (string.IsNullOrEmpty(cidr) || !cidr.Contains('/'))
@@ -60,8 +89,9 @@ public static class IpUtility
 
         if (prefix >= 31)
         {
-            for (var i = networkUint; i <= broadcastUint; i++)
-                yield return UintToIp(i);
+            // Count with a long: a uint would wrap around at 255.255.255.255 and never finish.
+            for (long i = networkUint; i <= broadcastUint; i++)
+                yield return UintToIp((uint)i);
         }
         else
         {
@@ -72,6 +102,10 @@ public static class IpUtility
 
     public static bool IsInSubnet(string ipAddress, string cidr)
     {
+        // A VLAN saved with a bad CIDR must not break lookups for the others.
+        if (!IsValidCidr(cidr))
+            return false;
+
         var ip = IPAddress.Parse(ipAddress);
         var parts = cidr.Split('/');
         var prefix = int.Parse(parts[1]);
