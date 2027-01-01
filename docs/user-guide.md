@@ -2,6 +2,18 @@
 
 The navigation bar has four sections: **Dashboard**, **VLANs**, **IP Addresses** and **Import**. To see the screens with sample data, open the files in [`mockups/`](../mockups) in a browser. They are illustrations, so small details differ from the running app.
 
+## Signing in and permissions
+
+You are signed in with your Windows account. What you can do depends on your security group:
+
+| Group | Can do |
+|---|---|
+| Viewer | See every screen |
+| Editor | The same, and add VLANs and assign free addresses |
+| Admin | Everything, including edit, delete, release and import |
+
+Buttons you cannot use are hidden. If you see **Access denied**, ask an administrator to check your group; after a change, sign out of Windows and back in.
+
 ## Typical first use
 
 1. [Add your VLANs](#add-a-vlan).
@@ -75,7 +87,7 @@ Addresses sort as text, so `10.0.1.10` comes before `10.0.1.2`.
 The app picks the VLAN from the address. Write addresses without leading zeros: `10.0.1.051` is stored as a separate entry from `10.0.1.51`.
 
 > [!CAUTION]
-> Assigning an address that is already recorded **overwrites** its device name and notes without asking, and makes it manual.
+> For admins, assigning an address that is already recorded **overwrites** its device name and notes without asking, and makes it manual. Editors are refused instead.
 
 ### Change an assignment
 

@@ -1,17 +1,21 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IPAM3.Data;
 using IPAM3.Models;
+using IPAM3.Security;
 
 namespace IPAM3.Controllers;
 
 public class VlansController : Controller
 {
     private readonly IpamDbContext _db;
+    private readonly IAuthorizationService _auth;
 
-    public VlansController(IpamDbContext db)
+    public VlansController(IpamDbContext db, IAuthorizationService auth)
     {
         _db = db;
+        _auth = auth;
     }
 
     public async Task<IActionResult> Index()
@@ -25,11 +29,13 @@ public class VlansController : Controller
         return View(vlans);
     }
 
+    [Authorize(Policy = Policies.Add)]
     public IActionResult Create()
     {
         return View(new VlanCreateViewModel());
     }
 
+    [Authorize(Policy = Policies.Add)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VlanCreateViewModel model)
@@ -88,6 +94,12 @@ public class VlansController : Controller
         var cidrError = IpUtility.GetVlanCidrError(vlan.Cidr);
         if (cidrError != null)
         {
+            if (!await _auth.CanAsync(User, Policies.Edit))
+            {
+                TempData["Error"] = $"VLAN '{vlan.Name}' cannot be displayed. {cidrError} Ask an administrator to correct it.";
+                return RedirectToAction(nameof(Index));
+            }
+
             TempData["Error"] = $"VLAN '{vlan.Name}' cannot be displayed. {cidrError} Please correct it.";
             return RedirectToAction(nameof(Edit), new { id = vlan.Id });
         }
@@ -141,6 +153,7 @@ public class VlansController : Controller
         return View(model);
     }
 
+    [Authorize(Policy = Policies.Edit)]
     public async Task<IActionResult> Edit(int id)
     {
         var vlan = await _db.Vlans
@@ -162,6 +175,7 @@ public class VlansController : Controller
         return View(model);
     }
 
+    [Authorize(Policy = Policies.Edit)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, VlanEditViewModel model)
@@ -212,6 +226,7 @@ public class VlansController : Controller
         return RedirectToAction(nameof(Details), new { id = vlan.Id });
     }
 
+    [Authorize(Policy = Policies.Delete)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)

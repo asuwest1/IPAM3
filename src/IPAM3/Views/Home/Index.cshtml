@@ -1,6 +1,7 @@
 @model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
+    var canAdd = await Auth.CanAsync(User, Policies.Add);
 }
 
 <h2>Dashboard</h2>
@@ -45,9 +46,12 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">VLANs</h5>
-                <a asp-controller="Vlans" asp-action="Create" class="btn btn-sm btn-primary">
-                    <i class="bi bi-plus-lg"></i> Add VLAN
-                </a>
+                @if (canAdd)
+                {
+                    <a asp-controller="Vlans" asp-action="Create" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-lg"></i> Add VLAN
+                    </a>
+                }
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0">
@@ -93,7 +97,7 @@
                         }
                         @if (!Model.Vlans.Any())
                         {
-                            <tr><td colspan="6" class="text-center text-muted py-4">No VLANs configured. <a asp-controller="Vlans" asp-action="Create">Add one now.</a></td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-4">No VLANs configured. @if (canAdd) { <a asp-controller="Vlans" asp-action="Create">Add one now.</a> }</td></tr>
                         }
                     </tbody>
                 </table>

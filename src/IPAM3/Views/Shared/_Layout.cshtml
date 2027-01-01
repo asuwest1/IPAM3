@@ -18,7 +18,9 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav">
+                @if (await Auth.CanAsync(User, Policies.View))
+                {
+                <ul class="navbar-nav me-auto">
                     <li class="nav-item">
                         <a class="nav-link" asp-controller="Home" asp-action="Index">Dashboard</a>
                     </li>
@@ -32,6 +34,14 @@
                         <a class="nav-link" asp-controller="Import" asp-action="Index">Import</a>
                     </li>
                 </ul>
+                <span class="navbar-text me-3"><i class="bi bi-person"></i> @User.Identity?.Name</span>
+                }
+                @if (User.HasClaim(Roles.ClaimType, Roles.SuperAdmin))
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="btn btn-sm btn-outline-light">Sign out</button>
+                    </form>
+                }
             </div>
         </div>
     </nav>

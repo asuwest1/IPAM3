@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IPAM3.Data;
 using IPAM3.Models;
+using IPAM3.Security;
 using IPAM3.Services;
 
 namespace IPAM3.Controllers;
@@ -27,6 +29,7 @@ public class ImportController : Controller
         return View(logs);
     }
 
+    [Authorize(Policy = Policies.Import)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(IFormFile? file)
